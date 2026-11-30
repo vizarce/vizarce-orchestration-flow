@@ -5,6 +5,7 @@
       xmlns:vizarce="http://www.mulesoft.org/schema/mule/vizarce"
       xmlns:salesforce="http://www.mulesoft.org/schema/mule/salesforce"
       xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+      xmlns:validation="http://www.mulesoft.org/schema/mule/validation"
       xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:schemaLocation="
@@ -13,6 +14,7 @@
         http://www.mulesoft.org/schema/mule/os http://www.mulesoft.org/schema/mule/os/current/mule-os.xsd
         http://www.mulesoft.org/schema/mule/vizarce http://www.mulesoft.org/schema/mule/vizarce/current/mule-vizarce.xsd
         http://www.mulesoft.org/schema/mule/salesforce http://www.mulesoft.org/schema/mule/salesforce/current/mule-salesforce.xsd
+        http://www.mulesoft.org/schema/mule/validation http://www.mulesoft.org/schema/mule/validation/current/mule-validation.xsd
         http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd">
 
     <!-- ================================================================================
@@ -296,8 +298,64 @@ output application/java
          Scatter-Gather/Circuit Breaker wrapping, for easy manual testing.
          ================================================================================ -->
 
+    <!-- Shared error handler for all demo flows.
+         - Edge validation failures (VALIDATION:*) -> HTTP 400 BAD_REQUEST, connector never called.
+         - VIZARCE errors are mapped to an HTTP status via vars.httpStatus (read by the listener's
+           response statusCode): RATE_LIMITED -> 429, CONNECTIVITY -> 504,
+           API_ERROR / INVALID_RESPONSE -> 502, everything else -> 500. -->
+    <error-handler name="demo-error-handler">
+        <on-error-continue type="VALIDATION:BLANK_STRING, VALIDATION:NULL">
+            <set-variable variableName="httpStatus" value="#[400]" />
+            <ee:transform doc:name="400 BAD_REQUEST">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "FAILED",
+    errorCode: "BAD_REQUEST",
+    message: (error.description default "Invalid request.")
+}]]></ee:set-payload>
+                </ee:message>
+            </ee:transform>
+        </on-error-continue>
+        <on-error-continue type="ANY">
+            <ee:transform doc:name="Map error to HTTP status">
+                <ee:message>
+                    <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    status: "FAILED",
+    errorCode: (error.errorType.identifier default "UNKNOWN"),
+    message: (error.description default "Request failed.")
+}]]></ee:set-payload>
+                </ee:message>
+                <ee:variables>
+                    <ee:set-variable variableName="httpStatus"><![CDATA[%dw 2.0
+output application/java
+---
+if (error.errorType.namespace != "VIZARCE") 500
+else (error.errorType.identifier match {
+    case "RATE_LIMITED" -> 429
+    case "CONNECTIVITY" -> 504
+    case "API_ERROR" -> 502
+    case "INVALID_RESPONSE" -> 502
+    else -> 500
+})]]></ee:set-variable>
+                </ee:variables>
+            </ee:transform>
+        </on-error-continue>
+    </error-handler>
+
     <flow name="demo-generate-lyrics">
-        <http:listener config-ref="httpListenerConfig" path="/demo/generate-lyrics" allowedMethods="POST" />
+        <http:listener config-ref="httpListenerConfig" path="/demo/generate-lyrics" allowedMethods="POST">
+            <http:response statusCode="#[vars.httpStatus default 200]" />
+            <http:error-response statusCode="#[vars.httpStatus default 500]" />
+        </http:listener>
+
+        <validation:is-not-blank-string doc:name="Validate concept" value="#[payload.concept default &quot;&quot;]" message="concept is required and must be a non-empty string" />
+        <validation:is-not-blank-string doc:name="Validate genreTag" value="#[payload.genreTag default &quot;&quot;]" message="genreTag is required and must be a non-empty string" />
 
         <ee:transform doc:name="Parse request into flow variables">
             <ee:variables>
@@ -322,26 +380,16 @@ payload]]></ee:set-payload>
             </ee:message>
         </ee:transform>
 
-        <error-handler>
-            <on-error-continue type="ANY">
-                <ee:transform doc:name="Error response">
-                    <ee:message>
-                        <ee:set-payload><![CDATA[%dw 2.0
-output application/json
----
-{
-    status: "FAILED",
-    errorType: (error.errorType.identifier default "UNKNOWN"),
-    message: (error.description default "generateLyrics failed.")
-}]]></ee:set-payload>
-                    </ee:message>
-                </ee:transform>
-            </on-error-continue>
-        </error-handler>
+        <error-handler ref="demo-error-handler" />
     </flow>
 
     <flow name="demo-generate-structure">
-        <http:listener config-ref="httpListenerConfig" path="/demo/generate-structure" allowedMethods="POST" />
+        <http:listener config-ref="httpListenerConfig" path="/demo/generate-structure" allowedMethods="POST">
+            <http:response statusCode="#[vars.httpStatus default 200]" />
+            <http:error-response statusCode="#[vars.httpStatus default 500]" />
+        </http:listener>
+
+        <validation:is-not-blank-string doc:name="Validate concept" value="#[payload.concept default &quot;&quot;]" message="concept is required and must be a non-empty string" />
 
         <ee:transform doc:name="Parse request into flow variables">
             <ee:variables>
@@ -372,22 +420,105 @@ payload]]></ee:set-payload>
             </ee:message>
         </ee:transform>
 
-        <error-handler>
-            <on-error-continue type="ANY">
-                <ee:transform doc:name="Error response">
-                    <ee:message>
-                        <ee:set-payload><![CDATA[%dw 2.0
+        <error-handler ref="demo-error-handler" />
+    </flow>
+
+    <flow name="demo-quick-generate">
+        <http:listener config-ref="httpListenerConfig" path="/demo/quick-generate" allowedMethods="POST">
+            <http:response statusCode="#[vars.httpStatus default 200]" />
+            <http:error-response statusCode="#[vars.httpStatus default 500]" />
+        </http:listener>
+
+        <validation:is-not-blank-string doc:name="Validate description" value="#[payload.description default &quot;&quot;]" message="description is required and must be a non-empty string" />
+
+        <set-variable variableName="description" value="#[payload.description]" />
+
+        <vizarce:quick-generate doc:name="Quick Generate" config-ref="Vizarce_Config" description="#[vars.description]"/>
+        <ee:transform doc:name="Return interpreted parameters">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
 {
-    status: "FAILED",
-    errorType: (error.errorType.identifier default "UNKNOWN"),
-    message: (error.description default "generateStructure failed.")
+    title: payload.title,
+    concept: payload.concept,
+    genreTag: payload.genreTag,
+    language: payload.language,
+    bpm: payload.bpm,
+    musicalKey: payload.musicalKey,
+    vocalPresetId: payload.vocalPresetId,
+    bassPresetId: payload.bassPresetId,
+    note: "stage 1: genre/vocal/bass are preset ids, not tag text; compose is not chained"
 }]]></ee:set-payload>
-                    </ee:message>
-                </ee:transform>
-            </on-error-continue>
-        </error-handler>
+            </ee:message>
+        </ee:transform>
+
+        <error-handler ref="demo-error-handler" />
+    </flow>
+
+    <flow name="demo-congratulation-song">
+        <http:listener config-ref="httpListenerConfig" path="/demo/congratulation-song" allowedMethods="POST">
+            <http:response statusCode="#[vars.httpStatus default 200]" />
+            <http:error-response statusCode="#[vars.httpStatus default 500]" />
+        </http:listener>
+
+        <validation:is-not-blank-string doc:name="Validate name" value="#[payload.name default &quot;&quot;]" message="name is required and must be a non-empty string" />
+        <validation:is-not-blank-string doc:name="Validate occasion" value="#[payload.occasion default &quot;&quot;]" message="occasion is required and must be a non-empty string" />
+
+        <ee:transform doc:name="Parse request into flow variables">
+            <ee:variables>
+                <ee:set-variable variableName="name"><![CDATA[%dw 2.0
+output application/java
+---
+payload.name]]></ee:set-variable>
+                <ee:set-variable variableName="occasion"><![CDATA[%dw 2.0
+output application/java
+---
+payload.occasion]]></ee:set-variable>
+                <ee:set-variable variableName="relationship"><![CDATA[%dw 2.0
+output application/java
+---
+payload.relationship]]></ee:set-variable>
+                <ee:set-variable variableName="traits"><![CDATA[%dw 2.0
+output application/java
+---
+payload.traits]]></ee:set-variable>
+                <ee:set-variable variableName="people"><![CDATA[%dw 2.0
+output application/java
+---
+payload.people]]></ee:set-variable>
+                <ee:set-variable variableName="memories"><![CDATA[%dw 2.0
+output application/java
+---
+payload.memories]]></ee:set-variable>
+                <ee:set-variable variableName="wishes"><![CDATA[%dw 2.0
+output application/java
+---
+payload.wishes]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+
+        <vizarce:generate-congratulation-song doc:name="Generate Congratulation Song" config-ref="Vizarce_Config" name="#[vars.name]" occasion="#[vars.occasion]" relationship="#[vars.relationship]" traits="#[vars.traits]" people="#[vars.people]" memories="#[vars.memories]" wishes="#[vars.wishes]"/>
+        <ee:transform doc:name="Return interpreted parameters">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+    title: payload.title,
+    concept: payload.concept,
+    genreTag: payload.genreTag,
+    language: payload.language,
+    bpm: payload.bpm,
+    musicalKey: payload.musicalKey,
+    vocalPresetId: payload.vocalPresetId,
+    bassPresetId: payload.bassPresetId,
+    note: "stage 1: genre/vocal/bass are preset ids, not tag text; compose is not chained"
+}]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+
+        <error-handler ref="demo-error-handler" />
     </flow>
 
 </mule>
