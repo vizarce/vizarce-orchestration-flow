@@ -356,6 +356,10 @@ else (error.errorType.identifier match {
 
         <validation:is-not-blank-string doc:name="Validate concept" value="#[payload.concept default &quot;&quot;]" message="concept is required and must be a non-empty string" />
         <validation:is-not-blank-string doc:name="Validate genreTag" value="#[payload.genreTag default &quot;&quot;]" message="genreTag is required and must be a non-empty string" />
+        <!-- Optional language: absent/null -> "English". Otherwise it must be a String exactly equal to one
+             of the supported values. The check yields "" when invalid, so is-not-blank-string raises
+             VALIDATION:BLANK_STRING, which demo-error-handler already maps to 400 BAD_REQUEST. -->
+        <validation:is-not-blank-string doc:name="Validate language" value="#[if (((payload.language default &quot;English&quot;) is String) and ([&quot;English&quot;, &quot;Ukrainian&quot;, &quot;Bilingual (EN/UA)&quot;, &quot;Spanish&quot;, &quot;French&quot;, &quot;Polish&quot;] contains (payload.language default &quot;English&quot;))) &quot;ok&quot; else &quot;&quot;]" message="language must be one of: English, Ukrainian, Bilingual (EN/UA), Spanish, French, Polish" />
 
         <ee:transform doc:name="Parse request into flow variables">
             <ee:variables>
@@ -367,10 +371,14 @@ payload.concept]]></ee:set-variable>
 output application/java
 ---
 payload.genreTag]]></ee:set-variable>
+                <ee:set-variable variableName="language"><![CDATA[%dw 2.0
+output application/java
+---
+payload.language default "English"]]></ee:set-variable>
             </ee:variables>
         </ee:transform>
 
-        <vizarce:generate-lyrics doc:id="ca2085c9-501d-4dde-ae11-f4fd75541413" doc:name="Generate Lyrics" config-ref="Vizarce_Config" concept="#[vars.concept]" genreTag="#[vars.genreTag]" language="English"/>
+        <vizarce:generate-lyrics doc:id="ca2085c9-501d-4dde-ae11-f4fd75541413" doc:name="Generate Lyrics" config-ref="Vizarce_Config" concept="#[vars.concept]" genreTag="#[vars.genreTag]" language="#[vars.language]"/>
 		<ee:transform doc:name="Return raw VIZARCE result">
             <ee:message>
                 <ee:set-payload><![CDATA[%dw 2.0
