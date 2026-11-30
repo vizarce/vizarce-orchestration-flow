@@ -15,10 +15,12 @@
     <!--
         API key is read from a system property (-M-Dvizarce.api.key=... at runtime, or via
         Anypoint's Secure Configuration Properties in a real deployment) — never hardcoded.
-        See src/main/resources/local.properties for the local-dev placeholder.
+        See src/main/resources/local.properties.example for the local-dev template. A local
+        local.properties is created by copying that template; it is not committed to git.
     -->
     <configuration-properties file="local.properties" />
 
+    <!-- Port 8081 over plain HTTP is for local development only; TLS is terminated by the platform on deployment. -->
     <http:listener-config name="httpListenerConfig">
         <http:listener-connection host="0.0.0.0" port="8081" />
     </http:listener-config>

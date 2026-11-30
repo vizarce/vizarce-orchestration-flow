@@ -238,6 +238,104 @@ output application/json
         </munit:validation>
     </munit:test>
 
+    <munit:test name="demo-generate-lyrics-success-with-language"
+                 description="demo-generate-lyrics forwards a supported language.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity", genreTag: "future-house", language: "Ukrainian" }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(200)]" />
+            <munit-tools:verify-call processor="vizarce:generate-lyrics" times="1" />
+            <munit-tools:assert-that expression="#[vars.language]" is="#[MunitTools::equalTo('Ukrainian')]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-lyrics-success-default-language"
+                 description="demo-generate-lyrics defaults language to English when absent.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity", genreTag: "future-house" }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(200)]" />
+            <munit-tools:verify-call processor="vizarce:generate-lyrics" times="1" />
+            <munit-tools:assert-that expression="#[vars.language]" is="#[MunitTools::equalTo('English')]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-lyrics-400-when-language-unknown"
+                 description="demo-generate-lyrics answers 400 for an unsupported language and never calls the connector.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity", genreTag: "future-house", language: "Klingon" }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:generate-lyrics" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-lyrics-400-when-language-empty"
+                 description="demo-generate-lyrics answers 400 for an empty language and never calls the connector.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity", genreTag: "future-house", language: "" }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:generate-lyrics" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
     <munit:test name="demo-generate-structure-success"
                  description="demo-generate-structure returns 200 and calls the connector with the request attributes.">
         <munit:behavior>

@@ -77,12 +77,17 @@ curl -X POST http://localhost:8081/demo/generate-lyrics \
 
 Required: `concept`, `genreTag` (non-empty).
 
+Optional: `language` — one of `English`, `Ukrainian`, `Bilingual (EN/UA)`, `Spanish`,
+`French`, `Polish` (case-sensitive). Defaults to `English` when the field is absent or
+`null`. An empty string, a non-string value, or any value outside the list gives `400`
+(connector not called).
+
 Responses:
 
 | Status | Body                                                              | When                          |
 |--------|--------------------------------------------------------------------|--------------------------------|
 | 200    | Raw `vizarce:generate-lyrics` result                              | Call succeeded                 |
-| 400    | `{ status: "FAILED", errorCode: "BAD_REQUEST", message: "..." }` | Required field missing/blank (connector not called) |
+| 400    | `{ status: "FAILED", errorCode: "BAD_REQUEST", message: "..." }` | Required field missing/blank, or `language` empty/unsupported (connector not called) |
 | 4xx/5xx | `{ status: "FAILED", errorCode: "<code>", message: "..." }`   | VIZARCE call failed — see [Demo error mapping](#demo-error-mapping) |
 
 ### POST /demo/generate-structure
@@ -282,6 +287,23 @@ gap above (that one blocks opening the connector project itself; this one only a
 icon rendering for a connector consumed by an application, which otherwise works
 correctly). Functionally inert: the operations execute correctly regardless of which
 icon Studio draws for them.
+
+## Known startup warnings
+
+These appear at startup. In each case the application deploys and runs, and properties
+are picked up; no configuration change is made for them.
+
+- **(a) Warning about the `file` parameter of `local.properties` in `global-config.xml`.**
+  Observed: logged at startup; the app still deploys and the properties from
+  `local.properties` are loaded. The cause is not confirmed — we have not investigated it,
+  so we do not claim one. Since behavior is correct, no change is made.
+- **(b) Warning about HTTP without HTTPS.** Observed: logged at startup for the listener on
+  port 8081; the app deploys. The listener is plain HTTP by design for local development;
+  on deployment TLS is terminated by the platform, so no change is made.
+- **(c) Salesforce warning that API version 68.0 is recommended while Basic Authentication
+  uses v64.0.** Observed: logged at startup; the app deploys and login works. v64.0 is
+  deliberately pinned because the SOAP `login()` call is unavailable from v65.0, so the
+  version is not changed.
 
 ## Prerequisites
 
