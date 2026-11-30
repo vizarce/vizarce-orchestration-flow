@@ -1,0 +1,10 @@
+# Copy to local.properties and fill in real values. local.properties is git-ignored.
+# Real deployments (CloudHub/RTF) should override these via Anypoint's
+# Secure Configuration Properties or environment-specific property files.
+
+vizarce.api.key=YOUR_VIZARCE_API_KEY
+vizarce.api.baseUrl=https://www.vizarce.com/api
+
+salesforce.username=YOUR_SALESFORCE_USERNAME
+salesforce.password=YOUR_SALESFORCE_PASSWORD
+salesforce.securityToken=YOUR_SALESFORCE_SECURITY_TOKEN

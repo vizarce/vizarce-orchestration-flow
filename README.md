@@ -287,8 +287,9 @@ icon Studio draws for them.
 
 ## Running locally
 
-1. Edit `src/main/resources/local.properties`, replacing the placeholders with a real
-   VIZARCE API key and Salesforce username/password/security token.
+1. Copy `src/main/resources/local.properties.example` to `src/main/resources/local.properties`
+   (git-ignored, never commit it) and fill in a real VIZARCE API key and Salesforce
+   username/password/security token.
 2. `mvn clean package`
 3. Run the application in Anypoint Studio, or:
    ```bash
