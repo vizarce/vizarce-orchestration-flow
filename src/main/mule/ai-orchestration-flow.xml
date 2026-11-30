@@ -434,21 +434,49 @@ payload]]></ee:set-payload>
         <set-variable variableName="description" value="#[payload.description]" />
 
         <vizarce:quick-generate doc:name="Quick Generate" config-ref="Vizarce_Config" description="#[vars.description]"/>
-        <ee:transform doc:name="Return interpreted parameters">
+        <!-- Content Enricher: keep the interpretation, derive the inputs of the lyrics call from it.
+             language is forwarded only when it is exactly one of the backend-supported values;
+             otherwise it is null and the connector omits it. -->
+        <ee:transform doc:name="Keep interpretation, prepare lyrics inputs">
+            <ee:variables>
+                <ee:set-variable variableName="interpreted"><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-variable>
+                <ee:set-variable variableName="concept"><![CDATA[%dw 2.0
+output application/java
+---
+payload.concept]]></ee:set-variable>
+                <ee:set-variable variableName="genreTag"><![CDATA[%dw 2.0
+output application/java
+---
+payload.genreTag]]></ee:set-variable>
+                <ee:set-variable variableName="lyricsLanguage"><![CDATA[%dw 2.0
+output application/java
+var supported = ["English", "Ukrainian", "Bilingual (EN/UA)", "Spanish", "French", "Polish"]
+---
+if (supported contains payload.language) payload.language else null]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+
+        <vizarce:generate-lyrics doc:name="Generate Lyrics" config-ref="Vizarce_Config" concept="#[vars.concept]" genreTag="#[vars.genreTag]" language="#[vars.lyricsLanguage]"/>
+        <ee:transform doc:name="Return interpreted parameters and lyrics">
             <ee:message>
                 <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
 {
-    title: payload.title,
-    concept: payload.concept,
-    genreTag: payload.genreTag,
-    language: payload.language,
-    bpm: payload.bpm,
-    musicalKey: payload.musicalKey,
-    vocalPresetId: payload.vocalPresetId,
-    bassPresetId: payload.bassPresetId,
-    note: "stage 1: genre/vocal/bass are preset ids, not tag text; compose is not chained"
+    title: vars.interpreted.title,
+    concept: vars.interpreted.concept,
+    genreTag: vars.interpreted.genreTag,
+    language: vars.interpreted.language,
+    bpm: vars.interpreted.bpm,
+    musicalKey: vars.interpreted.musicalKey,
+    vocalPresetId: vars.interpreted.vocalPresetId,
+    bassPresetId: vars.interpreted.bassPresetId,
+    lyrics: payload.lyrics,
+    lyricsLength: payload.length,
+    note: "stage 1+2: genre/vocal/bass are preset ids, not tag text; compose is not chained"
 }]]></ee:set-payload>
             </ee:message>
         </ee:transform>
@@ -499,21 +527,49 @@ payload.wishes]]></ee:set-variable>
         </ee:transform>
 
         <vizarce:generate-congratulation-song doc:name="Generate Congratulation Song" config-ref="Vizarce_Config" name="#[vars.name]" occasion="#[vars.occasion]" relationship="#[vars.relationship]" traits="#[vars.traits]" people="#[vars.people]" memories="#[vars.memories]" wishes="#[vars.wishes]"/>
-        <ee:transform doc:name="Return interpreted parameters">
+        <!-- Content Enricher: keep the interpretation, derive the inputs of the lyrics call from it.
+             language is forwarded only when it is exactly one of the backend-supported values;
+             otherwise it is null and the connector omits it. -->
+        <ee:transform doc:name="Keep interpretation, prepare lyrics inputs">
+            <ee:variables>
+                <ee:set-variable variableName="interpreted"><![CDATA[%dw 2.0
+output application/java
+---
+payload]]></ee:set-variable>
+                <ee:set-variable variableName="concept"><![CDATA[%dw 2.0
+output application/java
+---
+payload.concept]]></ee:set-variable>
+                <ee:set-variable variableName="genreTag"><![CDATA[%dw 2.0
+output application/java
+---
+payload.genreTag]]></ee:set-variable>
+                <ee:set-variable variableName="lyricsLanguage"><![CDATA[%dw 2.0
+output application/java
+var supported = ["English", "Ukrainian", "Bilingual (EN/UA)", "Spanish", "French", "Polish"]
+---
+if (supported contains payload.language) payload.language else null]]></ee:set-variable>
+            </ee:variables>
+        </ee:transform>
+
+        <vizarce:generate-lyrics doc:name="Generate Lyrics" config-ref="Vizarce_Config" concept="#[vars.concept]" genreTag="#[vars.genreTag]" language="#[vars.lyricsLanguage]"/>
+        <ee:transform doc:name="Return interpreted parameters and lyrics">
             <ee:message>
                 <ee:set-payload><![CDATA[%dw 2.0
 output application/json
 ---
 {
-    title: payload.title,
-    concept: payload.concept,
-    genreTag: payload.genreTag,
-    language: payload.language,
-    bpm: payload.bpm,
-    musicalKey: payload.musicalKey,
-    vocalPresetId: payload.vocalPresetId,
-    bassPresetId: payload.bassPresetId,
-    note: "stage 1: genre/vocal/bass are preset ids, not tag text; compose is not chained"
+    title: vars.interpreted.title,
+    concept: vars.interpreted.concept,
+    genreTag: vars.interpreted.genreTag,
+    language: vars.interpreted.language,
+    bpm: vars.interpreted.bpm,
+    musicalKey: vars.interpreted.musicalKey,
+    vocalPresetId: vars.interpreted.vocalPresetId,
+    bassPresetId: vars.interpreted.bassPresetId,
+    lyrics: payload.lyrics,
+    lyricsLength: payload.length,
+    note: "stage 1+2: genre/vocal/bass are preset ids, not tag text; compose is not chained"
 }]]></ee:set-payload>
             </ee:message>
         </ee:transform>
