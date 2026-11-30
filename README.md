@@ -117,7 +117,14 @@ Responses:
 Calls `vizarce:quick-generate` (connector 1.2.0). Input: `{ "description": "..." }`
 (required, non-empty). Returns the interpreted parameters (`title`, `concept`,
 `genreTag`, `language`, `bpm`, `musicalKey`, `vocalPresetId`, `bassPresetId`) plus
-`note: "stage 1: genre/vocal/bass are preset ids, not tag text; compose is not chained"`.
+`lyrics`, `lyricsLength` and
+`note: "stage 1+2: genre/vocal/bass are preset ids, not tag text; compose is not chained"`.
+
+Each request makes **two paid VIZARCE calls**: `quick-generate`, then `vizarce:generate-lyrics`
+with the interpreted `concept` and `genreTag` (Content Enricher). `language` is passed to the
+lyrics call only if it is exactly one of English, Ukrainian, Bilingual (EN/UA), Spanish, French,
+Polish; otherwise it is omitted. Compose is not connected. An error in either step goes through
+the shared demo error mapping; if interpretation fails, the lyrics call is not made.
 
 ```bash
 curl -X POST http://localhost:8081/demo/quick-generate   -H "Content-Type: application/json"   -d '{ "description": "calm piano piece about rain" }'
@@ -128,7 +135,9 @@ curl -X POST http://localhost:8081/demo/quick-generate   -H "Content-Type: appli
 Calls `vizarce:generate-congratulation-song` (connector 1.2.0). Input fields map 1:1
 to the operation parameters: `name` and `occasion` (required, non-empty), and optional
 `relationship`, `traits`, `people`, `memories`, `wishes`. Returns the same interpreted
-parameters and `note` as quick-generate. Compose is not chained.
+parameters, `lyrics`, `lyricsLength` and `note` as quick-generate, with the same two paid
+calls per request (`generate-congratulation-song`, then `vizarce:generate-lyrics`) and the same
+`language` rule. Compose is not connected.
 
 ```bash
 curl -X POST http://localhost:8081/demo/congratulation-song   -H "Content-Type: application/json"   -d '{ "name": "Olena", "occasion": "birthday", "relationship": "sister", "wishes": "health" }'
