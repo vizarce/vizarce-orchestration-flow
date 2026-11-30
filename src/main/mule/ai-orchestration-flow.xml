@@ -370,7 +370,7 @@ payload.genreTag]]></ee:set-variable>
             </ee:variables>
         </ee:transform>
 
-        <vizarce:generate-lyrics doc:id="ca2085c9-501d-4dde-ae11-f4fd75541413" doc:name="Generate Lyrics" config-ref="Vizarce_Config" concept="#[vars.concept]" genreTag="#[vars.genreTag]"/>
+        <vizarce:generate-lyrics doc:id="ca2085c9-501d-4dde-ae11-f4fd75541413" doc:name="Generate Lyrics" config-ref="Vizarce_Config" concept="#[vars.concept]" genreTag="#[vars.genreTag]" language="English"/>
 		<ee:transform doc:name="Return raw VIZARCE result">
             <ee:message>
                 <ee:set-payload><![CDATA[%dw 2.0
