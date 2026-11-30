@@ -5,7 +5,7 @@
 
 A Mule 4 integration application demonstrating the
 [`vizarce-connector`](https://github.com/vizarce/vizarce-connector) in a realistic
-enterprise orchestration scenario. Three HTTP endpoints:
+enterprise orchestration scenario (built against connector **1.2.0**). Five HTTP endpoints:
 
 - **`POST /orchestrate`** — the main flow: composes a song via VIZARCE behind a
   Circuit Breaker and Scatter-Gather, then writes the result to Salesforce as a
@@ -13,6 +13,9 @@ enterprise orchestration scenario. Three HTTP endpoints:
 - **`POST /demo/generate-lyrics`** and **`POST /demo/generate-structure`** — simple
   demo flows, each calling one VIZARCE operation directly with no orchestration
   wrapping, for quick manual testing of that operation in isolation.
+- **`POST /demo/quick-generate`** and **`POST /demo/congratulation-song`** — demo flows
+  for the connector 1.2.0 operations Quick Generate and Generate Congratulation Song.
+  They return the *interpreted parameters* only; compose is not chained.
 
 The main flow combines four integration patterns:
 
@@ -72,12 +75,15 @@ curl -X POST http://localhost:8081/demo/generate-lyrics \
   }'
 ```
 
+Required: `concept`, `genreTag` (non-empty).
+
 Responses:
 
 | Status | Body                                                              | When                          |
 |--------|--------------------------------------------------------------------|--------------------------------|
 | 200    | Raw `vizarce:generate-lyrics` result                              | Call succeeded                 |
-| 502    | `{ status: "FAILED", errorType: "VIZARCE:...", message: "..." }`  | VIZARCE call failed            |
+| 400    | `{ status: "FAILED", errorCode: "BAD_REQUEST", message: "..." }` | Required field missing/blank (connector not called) |
+| 4xx/5xx | `{ status: "FAILED", errorCode: "<code>", message: "..." }`   | VIZARCE call failed — see [Demo error mapping](#demo-error-mapping) |
 
 ### POST /demo/generate-structure
 
@@ -96,12 +102,54 @@ curl -X POST http://localhost:8081/demo/generate-structure \
   }'
 ```
 
+Required: `concept` (non-empty).
+
 Responses:
 
 | Status | Body                                                              | When                          |
 |--------|--------------------------------------------------------------------|--------------------------------|
 | 200    | Raw `vizarce:generate-structure` result                           | Call succeeded                 |
-| 502    | `{ status: "FAILED", errorType: "VIZARCE:...", message: "..." }`  | VIZARCE call failed            |
+| 400    | `{ status: "FAILED", errorCode: "BAD_REQUEST", message: "..." }` | Required field missing/blank (connector not called) |
+| 4xx/5xx | `{ status: "FAILED", errorCode: "<code>", message: "..." }`   | VIZARCE call failed — see [Demo error mapping](#demo-error-mapping) |
+
+### POST /demo/quick-generate
+
+Calls `vizarce:quick-generate` (connector 1.2.0). Input: `{ "description": "..." }`
+(required, non-empty). Returns the interpreted parameters (`title`, `concept`,
+`genreTag`, `language`, `bpm`, `musicalKey`, `vocalPresetId`, `bassPresetId`) plus
+`note: "stage 1: genre/vocal/bass are preset ids, not tag text; compose is not chained"`.
+
+```bash
+curl -X POST http://localhost:8081/demo/quick-generate   -H "Content-Type: application/json"   -d '{ "description": "calm piano piece about rain" }'
+```
+
+### POST /demo/congratulation-song
+
+Calls `vizarce:generate-congratulation-song` (connector 1.2.0). Input fields map 1:1
+to the operation parameters: `name` and `occasion` (required, non-empty), and optional
+`relationship`, `traits`, `people`, `memories`, `wishes`. Returns the same interpreted
+parameters and `note` as quick-generate. Compose is not chained.
+
+```bash
+curl -X POST http://localhost:8081/demo/congratulation-song   -H "Content-Type: application/json"   -d '{ "name": "Olena", "occasion": "birthday", "relationship": "sister", "wishes": "health" }'
+```
+
+### Demo error mapping
+
+All four demo flows share one error handler (`demo-error-handler`). The HTTP status is
+taken from `vars.httpStatus`; the body is
+`{ "status": "FAILED", "errorCode": "<code>", "message": "<text>" }`.
+
+| Error                                  | HTTP |
+|----------------------------------------|------|
+| Edge validation (missing/blank field)  | 400 (`errorCode: BAD_REQUEST`, connector not called) |
+| `VIZARCE:RATE_LIMITED`                 | 429  |
+| `VIZARCE:CONNECTIVITY`                 | 504  |
+| `VIZARCE:API_ERROR`                    | 502  |
+| `VIZARCE:INVALID_RESPONSE`             | 502  |
+| anything else                          | 500  |
+
+`/orchestrate` is unchanged (its own 502/503 behaviour above).
 
 ## Architecture
 
@@ -124,14 +172,22 @@ HTTP Listener (POST /orchestrate)
                    (catches VIZARCE:* and SALESFORCE:* errors alike)
 
 HTTP Listener (POST /demo/generate-lyrics)
+  → validation:is-not-blank-string (concept, genreTag) → 400
   → parse request into flow variables
   → vizarce:generate-lyrics
-  → error-handler (on-error-continue, type="ANY") → 502 response
+  → demo-error-handler (400 / mapped HTTP status)
 
 HTTP Listener (POST /demo/generate-structure)
+  → validation:is-not-blank-string (concept) → 400
   → parse request into flow variables
   → vizarce:generate-structure (hardcoded representative validSectionNames subset)
-  → error-handler (on-error-continue, type="ANY") → 502 response
+  → demo-error-handler (400 / mapped HTTP status)
+
+HTTP Listener (POST /demo/quick-generate)
+  → validation (description) → vizarce:quick-generate → interpreted parameters + note
+
+HTTP Listener (POST /demo/congratulation-song)
+  → validation (name, occasion) → vizarce:generate-congratulation-song → interpreted parameters + note
 ```
 
 ## Salesforce Integration
@@ -221,8 +277,10 @@ icon Studio draws for them.
 ## Prerequisites
 
 - Anypoint Studio 7.19+ / Mule Runtime 4.9.0
-- The [`vizarce-connector`](https://github.com/vizarce/vizarce-connector) project
-  built and installed to your local `.m2` first (`mvn clean install` in that project)
+- `vizarce-connector` **1.2.0** (published to Anypoint Exchange; resolved via the
+  `anypoint-exchange-v3` repository, or installed locally from the
+  [connector project](https://github.com/vizarce/vizarce-connector))
+- Mule Validation module 2.0.11 (declared in `pom.xml`, used by the edge validation)
 - A VIZARCE API key
 - A Salesforce username/password/security token (see
   [Salesforce Integration](#salesforce-integration))
@@ -237,8 +295,9 @@ icon Studio draws for them.
    mvn -Dmule.env=local mule:run
    ```
 4. `POST` to `http://localhost:8081/orchestrate`, `http://localhost:8081/demo/generate-lyrics`,
-   or `http://localhost:8081/demo/generate-structure` — see [Endpoints](#endpoints)
-   above for request/response shapes and curl examples for all three.
+   or `http://localhost:8081/demo/generate-structure`, `/demo/quick-generate` or
+   `/demo/congratulation-song` — see [Endpoints](#endpoints) above for
+   request/response shapes and curl examples.
 
 ## Testing
 
@@ -253,11 +312,13 @@ clears state), plus one happy-path test of the main flow with both VIZARCE conne
 operations mocked via `munit-tools:mock-when` — so the suite never makes a real
 network call.
 
+The four demo flows are covered with the connector mocked: success (asserting the
+attributes passed to the connector), 400 edge validation (connector never called), and
+error-code → HTTP-status mapping.
+
 Not yet covered (documented as a next step, not silently skipped): the circuit-open
-fail-fast branch of the main flow, a failure-path test asserting
-`record-circuit-failure` actually gets invoked when `vizarce:compose-song` errors, the
-Salesforce write path (not mocked in the current happy-path test), and the two demo
-flows.
+fail-fast branch of the main flow and a failure-path test asserting
+`record-circuit-failure` actually gets invoked when `vizarce:compose-song` errors.
 
 ## License
 

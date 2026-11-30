@@ -152,4 +152,603 @@ output application/json
         </munit:validation>
     </munit:test>
 
+    <!-- ==================================================================================
+         DEMO FLOWS — connector operations mocked (no real VIZARCE call). Each demo flow:
+         success + attributes passed to the connector, 400 edge validation (connector never
+         called), and error-code -> HTTP-status mapping.
+         NOTE: the lyrics call-attribute check deliberately covers concept/genreTag only, not
+         the optional `language` attribute.
+         ================================================================================== -->
+
+    <munit:test name="demo-generate-lyrics-success"
+                 description="demo-generate-lyrics returns 200 and calls the connector with the request attributes.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity", genreTag: "future-house" }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(200)]" />
+            <munit-tools:verify-call processor="vizarce:generate-lyrics" times="1">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="concept" whereValue="#[MunitTools::equalTo('gravity')]" />
+                    <munit-tools:with-attribute attributeName="genreTag" whereValue="#[MunitTools::equalTo('future-house')]" />
+                </munit-tools:with-attributes>
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-lyrics-400-when-required-field-missing"
+                 description="demo-generate-lyrics answers 400 BAD_REQUEST and never calls the connector.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ genreTag: "future-house" }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:generate-lyrics" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-lyrics-400-when-required-field-blank"
+                 description="demo-generate-lyrics answers 400 BAD_REQUEST on a blank required field.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity", genreTag: "   " }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:generate-lyrics" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-structure-success"
+                 description="demo-generate-structure returns 200 and calls the connector with the request attributes.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-structure">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity" }]' />
+            <flow-ref name="demo-generate-structure" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(200)]" />
+            <munit-tools:verify-call processor="vizarce:generate-structure" times="1">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="concept" whereValue="#[MunitTools::equalTo('gravity')]" />
+                </munit-tools:with-attributes>
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-structure-400-when-required-field-missing"
+                 description="demo-generate-structure answers 400 BAD_REQUEST and never calls the connector.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-structure">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ }]' />
+            <flow-ref name="demo-generate-structure" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:generate-structure" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-structure-400-when-required-field-blank"
+                 description="demo-generate-structure answers 400 BAD_REQUEST on a blank required field.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-structure">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "" }]' />
+            <flow-ref name="demo-generate-structure" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:generate-structure" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-quick-generate-success"
+                 description="demo-quick-generate returns 200 and calls the connector with the request attributes.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:quick-generate">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ description: "calm piano about rain" }]' />
+            <flow-ref name="demo-quick-generate" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(200)]" />
+            <munit-tools:assert-that expression="#[payload.genreTag]" is="#[MunitTools::equalTo('7')]" />
+            <munit-tools:assert-that expression="#[payload.vocalPresetId]" is="#[MunitTools::equalTo('3')]" />
+            <munit-tools:assert-that expression="#[payload.bassPresetId]" is="#[MunitTools::equalTo('5')]" />
+            <munit-tools:assert-that expression="#[payload.note]" is="#[MunitTools::equalTo('stage 1: genre/vocal/bass are preset ids, not tag text; compose is not chained')]" />
+            <munit-tools:verify-call processor="vizarce:quick-generate" times="1">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="description" whereValue="#[MunitTools::equalTo('calm piano about rain')]" />
+                </munit-tools:with-attributes>
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-quick-generate-400-when-required-field-missing"
+                 description="demo-quick-generate answers 400 BAD_REQUEST and never calls the connector.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:quick-generate">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ }]' />
+            <flow-ref name="demo-quick-generate" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:quick-generate" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-quick-generate-400-when-required-field-blank"
+                 description="demo-quick-generate answers 400 BAD_REQUEST on a blank required field.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:quick-generate">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ description: "  " }]' />
+            <flow-ref name="demo-quick-generate" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:quick-generate" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-congratulation-song-success"
+                 description="demo-congratulation-song returns 200 and calls the connector with the request attributes.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-congratulation-song">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ name: "Olena", occasion: "birthday", relationship: "sister", traits: "kind", people: "Max", memories: "the sea trip", wishes: "health" }]' />
+            <flow-ref name="demo-congratulation-song" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(200)]" />
+            <munit-tools:assert-that expression="#[payload.genreTag]" is="#[MunitTools::equalTo('7')]" />
+            <munit-tools:assert-that expression="#[payload.vocalPresetId]" is="#[MunitTools::equalTo('3')]" />
+            <munit-tools:assert-that expression="#[payload.bassPresetId]" is="#[MunitTools::equalTo('5')]" />
+            <munit-tools:assert-that expression="#[payload.note]" is="#[MunitTools::equalTo('stage 1: genre/vocal/bass are preset ids, not tag text; compose is not chained')]" />
+            <munit-tools:verify-call processor="vizarce:generate-congratulation-song" times="1">
+                <munit-tools:with-attributes>
+                    <munit-tools:with-attribute attributeName="name" whereValue="#[MunitTools::equalTo('Olena')]" />
+                    <munit-tools:with-attribute attributeName="occasion" whereValue="#[MunitTools::equalTo('birthday')]" />
+                    <munit-tools:with-attribute attributeName="relationship" whereValue="#[MunitTools::equalTo('sister')]" />
+                    <munit-tools:with-attribute attributeName="traits" whereValue="#[MunitTools::equalTo('kind')]" />
+                    <munit-tools:with-attribute attributeName="people" whereValue="#[MunitTools::equalTo('Max')]" />
+                    <munit-tools:with-attribute attributeName="memories" whereValue="#[MunitTools::equalTo('the sea trip')]" />
+                    <munit-tools:with-attribute attributeName="wishes" whereValue="#[MunitTools::equalTo('health')]" />
+                </munit-tools:with-attributes>
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-congratulation-song-400-when-required-field-missing"
+                 description="demo-congratulation-song answers 400 BAD_REQUEST and never calls the connector.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-congratulation-song">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ name: "Olena" }]' />
+            <flow-ref name="demo-congratulation-song" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:generate-congratulation-song" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-congratulation-song-400-when-required-field-blank"
+                 description="demo-congratulation-song answers 400 BAD_REQUEST on a blank required field.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-congratulation-song">
+                <munit-tools:then-return>
+                    <munit-tools:payload value='#[{ title: "T", concept: "C", genreTag: "7", language: "English", bpm: "120", musicalKey: "A minor", vocalPresetId: "3", bassPresetId: "5" }]' mediaType="application/java" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ name: "Olena", occasion: "" }]' />
+            <flow-ref name="demo-congratulation-song" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(400)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('BAD_REQUEST')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+            <munit-tools:verify-call processor="vizarce:generate-congratulation-song" times="0">
+            </munit-tools:verify-call>
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-quick-generate-maps-rate-limited-to-429"
+                 description="VIZARCE:RATE_LIMITED must map to HTTP 429 with errorCode RATE_LIMITED.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:quick-generate">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:RATE_LIMITED" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ description: "calm piano about rain" }]' />
+            <flow-ref name="demo-quick-generate" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(429)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('RATE_LIMITED')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-quick-generate-maps-connectivity-to-504"
+                 description="VIZARCE:CONNECTIVITY must map to HTTP 504 with errorCode CONNECTIVITY.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:quick-generate">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:CONNECTIVITY" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ description: "calm piano about rain" }]' />
+            <flow-ref name="demo-quick-generate" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(504)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('CONNECTIVITY')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-quick-generate-maps-api-error-to-502"
+                 description="VIZARCE:API_ERROR must map to HTTP 502 with errorCode API_ERROR.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:quick-generate">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:API_ERROR" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ description: "calm piano about rain" }]' />
+            <flow-ref name="demo-quick-generate" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(502)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('API_ERROR')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-quick-generate-maps-invalid-response-to-502"
+                 description="VIZARCE:INVALID_RESPONSE must map to HTTP 502 with errorCode INVALID_RESPONSE.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:quick-generate">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:INVALID_RESPONSE" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ description: "calm piano about rain" }]' />
+            <flow-ref name="demo-quick-generate" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(502)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('INVALID_RESPONSE')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-quick-generate-maps-retry-exhausted-to-500"
+                 description="VIZARCE:RETRY_EXHAUSTED must map to HTTP 500 with errorCode RETRY_EXHAUSTED.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:quick-generate">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:RETRY_EXHAUSTED" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ description: "calm piano about rain" }]' />
+            <flow-ref name="demo-quick-generate" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(500)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('RETRY_EXHAUSTED')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-lyrics-maps-rate-limited-to-429"
+                 description="The shared demo error handler maps VIZARCE:RATE_LIMITED to 429.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:RATE_LIMITED" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity", genreTag: "future-house" }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(429)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('RATE_LIMITED')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-lyrics-maps-connectivity-to-504"
+                 description="The shared demo error handler maps VIZARCE:CONNECTIVITY to 504.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-lyrics">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:CONNECTIVITY" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity", genreTag: "future-house" }]' />
+            <flow-ref name="demo-generate-lyrics" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(504)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('CONNECTIVITY')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-structure-maps-rate-limited-to-429"
+                 description="The shared demo error handler maps VIZARCE:RATE_LIMITED to 429.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-structure">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:RATE_LIMITED" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity" }]' />
+            <flow-ref name="demo-generate-structure" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(429)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('RATE_LIMITED')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-generate-structure-maps-connectivity-to-504"
+                 description="The shared demo error handler maps VIZARCE:CONNECTIVITY to 504.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-structure">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:CONNECTIVITY" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ concept: "gravity" }]' />
+            <flow-ref name="demo-generate-structure" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(504)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('CONNECTIVITY')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-congratulation-song-maps-rate-limited-to-429"
+                 description="The shared demo error handler maps VIZARCE:RATE_LIMITED to 429.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-congratulation-song">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:RATE_LIMITED" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ name: "Olena", occasion: "birthday", relationship: "sister", traits: "kind", people: "Max", memories: "the sea trip", wishes: "health" }]' />
+            <flow-ref name="demo-congratulation-song" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(429)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('RATE_LIMITED')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
+    <munit:test name="demo-congratulation-song-maps-connectivity-to-504"
+                 description="The shared demo error handler maps VIZARCE:CONNECTIVITY to 504.">
+        <munit:behavior>
+            <munit-tools:mock-when processor="vizarce:generate-congratulation-song">
+                <munit-tools:then-return>
+                    <munit-tools:error typeId="VIZARCE:CONNECTIVITY" />
+                </munit-tools:then-return>
+            </munit-tools:mock-when>
+        </munit:behavior>
+        <munit:execution>
+            <set-payload value='#[%dw 2.0
+output application/json
+---
+{ name: "Olena", occasion: "birthday", relationship: "sister", traits: "kind", people: "Max", memories: "the sea trip", wishes: "health" }]' />
+            <flow-ref name="demo-congratulation-song" />
+        </munit:execution>
+        <munit:validation>
+            <munit-tools:assert-that expression="#[vars.httpStatus default 200]" is="#[MunitTools::equalTo(504)]" />
+            <munit-tools:assert-that expression="#[payload.status]" is="#[MunitTools::equalTo('FAILED')]" />
+            <munit-tools:assert-that expression="#[payload.errorCode]" is="#[MunitTools::equalTo('CONNECTIVITY')]" />
+            <munit-tools:assert-that expression="#[payload.message]" is="#[MunitTools::notNullValue()]" />
+        </munit:validation>
+    </munit:test>
+
 </mule>
